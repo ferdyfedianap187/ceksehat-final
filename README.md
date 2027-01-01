@@ -1,58 +1,153 @@
 # CekSehat
 
-Aplikasi Flask untuk skrining awal kesehatan berdasarkan gejala (Bahasa Indonesia, 20 penyakit, orang dewasa).
-Hasil aplikasi merupakan informasi skrining, **bukan diagnosis medis**. Belum divalidasi secara klinis.
+CekSehat adalah aplikasi web berbasis Flask untuk **skrining awal kesehatan**. Pengguna menuliskan keluhan dalam Bahasa Indonesia melalui chatbot. Sistem mengekstrak gejala dengan NLP, mengajukan pertanyaan lanjutan, lalu mengurutkan kemungkinan kondisi menggunakan model Machine Learning.
 
-## Menjalankan aplikasi (Windows PowerShell)
+> **Penting:** CekSehat bukan alat diagnosis, bukan pengganti tenaga medis, dan belum divalidasi secara klinis. Hasilnya hanya informasi skrining awal. Jangan menunda pertolongan medis untuk keluhan berat atau tanda bahaya.
 
-Butuh Python 3.11. Dari folder proyek:
+## Fitur
+
+- Input keluhan bebas melalui chatbot.
+- Ekstraksi gejala Bahasa Indonesia, termasuk variasi kata, negasi, dan jawaban tidak pasti.
+- Pertanyaan lanjutan adaptif berdasarkan informasi yang belum diketahui.
+- Pemeriksaan tanda bahaya sebelum dan selama skrining.
+- Pemeringkatan 20 kondisi kesehatan dengan model Naive Bayes tiga-nilai.
+- Validasi kecukupan informasi; hasil dapat ditahan jika bukti belum memadai.
+- Akun opsional, profil pengguna, dan riwayat percakapan tersimpan di SQLite.
+
+## Teknologi
+
+| Bagian | Teknologi |
+|---|---|
+| Backend | Python 3.11, Flask |
+| NLP | Pemrosesan teks dan pemetaan gejala berbasis aturan |
+| Machine Learning | scikit-learn, EvidenceNB (Naive Bayes tiga-nilai) |
+| Pengolahan data | Pandas, NumPy |
+| Model | joblib |
+| Frontend | HTML, CSS, JavaScript |
+| Penyimpanan akun/riwayat | SQLite |
+
+## Menjalankan aplikasi
+
+### Windows PowerShell
+
+Dari folder utama proyek:
 
 ```powershell
 py -3.11 -m venv .venv
 .venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 python run.py
 ```
 
-Buka http://127.0.0.1:5000. Di Linux/macOS: `python3.11 -m venv .venv && source .venv/bin/activate`.
+### Linux / macOS
 
-| Variabel lingkungan (opsional) | Fungsi |
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+python run.py
+```
+
+Buka **http://127.0.0.1:5000** di browser.
+
+## Konfigurasi opsional
+
+Atur environment variable sebelum menjalankan aplikasi.
+
+| Variabel | Fungsi |
 |---|---|
-| `CEKSEHAT_SECRET_KEY` | Kunci cookie tetap; bila kosong dibuat acak tiap start |
-| `CEKSEHAT_HTTPS=1` | Cookie hanya dikirim lewat HTTPS |
-| `CEKSEHAT_DEBUG=1` | Mode debug; jangan dipakai di server yang bisa diakses orang lain |
+| `CEKSEHAT_SECRET_KEY` | Secret key Flask yang tetap. Gunakan nilai acak dan rahasiakan saat deployment. |
+| `CEKSEHAT_HTTPS=1` | Mengaktifkan cookie `Secure`; gunakan saat aplikasi berjalan melalui HTTPS. |
+| `CEKSEHAT_DEBUG=1` | Mengaktifkan debug untuk pengembangan lokal saja. |
+| `CEKSEHAT_DATABASE` | Lokasi file database SQLite khusus. |
+| `CEKSEHAT_INSTANCE` | Folder instance untuk database dan file lokal jika `CEKSEHAT_DATABASE` tidak diatur. |
+| `CEKSEHAT_LLM_PROVIDER` | Opsional: `openai`, `openai_compatible`, atau `gemini`. |
+| `CEKSEHAT_LLM_MODEL` | Nama model LLM yang digunakan untuk ekstraksi gejala. |
+| `CEKSEHAT_LLM_API_KEY` | API key penyedia LLM. Jangan masukkan ke Git. |
+| `CEKSEHAT_LLM_BASE_URL` | Base URL opsional untuk endpoint yang kompatibel. |
+| `CEKSEHAT_LLM_TIMEOUT` | Batas waktu permintaan LLM dalam detik (default 6). |
 
-`python run.py` adalah server pengembangan. Pengguna dapat memakai skrining sebagai tamu tanpa akun. Login/daftar bersifat opsional; setelah login, percakapan disimpan otomatis ke SQLite di `instance/ceksehat.sqlite3` dan dapat dibuka dari browser/perangkat lain yang mengakses instalasi server yang sama. Pengguna dapat mengubah nama, email, bio singkat, dan mengunggah foto profil dari halaman Profil. Tamu tidak memiliki riwayat lintas perangkat. Folder `instance/` dan berkas database diabaikan Git karena berisi data pribadi.
+LLM bersifat opsional dan hanya digunakan jika konfigurasi tersedia serta pengguna memberi persetujuan. LLM membantu ekstraksi gejala, bukan menentukan penyakit. Jika tidak tersedia atau gagal, sistem kembali menggunakan NLP lokal.
 
-Untuk deployment multi-instance, gunakan database bersama (misalnya PostgreSQL) dan penyimpanan persisten. SQLite lokal ditujukan untuk pengembangan atau satu instance. Gunakan HTTPS, `CEKSEHAT_SECRET_KEY` yang tetap dan rahasia, backup terenkripsi, serta kebijakan retensi/penghapusan data sebelum menyimpan data pengguna sungguhan.
+## Alur skrining
 
-## Melatih ulang, audit, dan pengujian
+1. Pengguna menuliskan keluhan melalui chatbot.
+2. Sistem memeriksa tanda bahaya dan menghentikan alur skrining biasa bila ditemukan indikasi darurat.
+3. NLP lokal (dan LLM opsional dengan persetujuan) mengekstrak gejala, status negasi, dan informasi terkait.
+4. Chatbot mengumpulkan jawaban melalui pertanyaan lanjutan adaptif.
+5. Model mengurutkan kondisi berdasarkan gejala yang diketahui. Gejala yang belum diketahui tidak diperlakukan sebagai gejala negatif.
+6. Validasi menilai apakah bukti cukup. Jika tidak, sistem menyampaikan bahwa hasil belum dapat diberikan secara memadai.
 
-```powershell
+Skor model adalah skor pemeringkatan internal, **bukan probabilitas klinis**.
+
+## Dataset dan model
+
+- `dataset/Training.csv` dan `dataset/Testing.csv`: sumber data tabular untuk proses training dan evaluasi.
+- `dataset/nlp_eval/`: contoh data evaluasi NLP dalam format JSONL. Data sintetis dan data nyata harus dibedakan; jangan memasukkan identitas atau informasi pribadi.
+- `models/ceksehat_model.pkl`: model terlatih yang digunakan aplikasi.
+- `models/ceksehat_model_meta.json`: metadata model, termasuk fitur, label, versi dependensi, dan hash.
+
+Data telah melalui pemilihan 20 label, pemetaan/penggabungan fitur, dan deduplikasi pada pipeline aplikasi. Dataset ini memiliki keterbatasan pola yang terstruktur dan tidak mewakili keragaman pasien. Metrik evaluasi hanya menggambarkan performa terhadap data uji yang tersedia, bukan akurasi klinis.
+
+## Pengembangan, training, dan pengujian
+
+Pasang dependensi pengembangan:
+
+```bash
 pip install -r requirements-dev.txt
-python -m scripts.audit_dataset   # reports/dataset_audit.md
-python -m scripts.train           # models/ + reports/evaluation.md + confusion matrix
+```
+
+Jalankan perintah dari folder utama proyek:
+
+```bash
+python -m scripts.audit_dataset
+python -m scripts.train
+python -m scripts.evaluate_nlp
+python -m scripts.analyze_followups
 python -m pytest
+```
+
+Perintah training memperbarui file model dan laporan evaluasi di `models/` serta `reports/`. Jalankan hanya ketika memang ingin melatih ulang model. Evaluasi NLP membaca data dari `dataset/nlp_eval/`; laporan default ditulis ke `reports/nlp_baseline.md`.
+
+Contoh skrining melalui terminal:
+
+```bash
 python -m examples.cli_screening
 ```
 
-## Alur kerja
+## Struktur proyek
 
-1. Keluhan diperiksa untuk tanda bahaya (`app/emergency.py`).
-2. NLP mendeteksi gejala positif, negatif, dan belum pasti (`app/nlp.py`).
-3. Pengguna mengisi daftar periksa tanda bahaya, lalu mengonfirmasi gejala.
-4. Pertanyaan lanjutan dipilih adaptif (`app/followup_questions.py`).
-5. Naive Bayes tiga-nilai mengurutkan kondisi (`app/ml/model.py`); gejala tak diketahui diabaikan.
-6. Hasil ditahan bila informasi tidak memadai (`app/screening_validation.py`).
+```text
+ceksehat-final/
+├── app/                    # Aplikasi Flask dan logika skrining
+│   ├── ml/                 # Pemuatan data dan implementasi model
+│   ├── static/             # JavaScript, CSS, favicon
+│   └── templates/          # Template halaman HTML
+├── assets/                 # Aset visual pendukung
+├── dataset/                # Dataset ML dan data evaluasi NLP
+│   └── nlp_eval/
+├── docs/                   # Laporan akhir, cakupan label, catatan proyek
+├── examples/               # Contoh penggunaan melalui terminal
+├── models/                 # Model terlatih dan metadata
+├── notebooks/              # Notebook eksplorasi dataset
+├── reports/                # Hasil audit, evaluasi, dan confusion matrix
+├── scripts/                # Script audit, kurasi, training, dan evaluasi
+├── tests/                  # Pengujian otomatis
+├── requirements.txt        # Dependensi runtime
+├── requirements-dev.txt    # Dependensi pengembangan dan pengujian
+└── run.py                  # Entry point untuk menjalankan Flask
+```
 
-## Struktur folder
+## Penyimpanan dan deployment
 
-- `app/` — backend, konfigurasi penyakit (`diseases.py`) dan gejala (`symptoms.py`), template, CSS/JS.
-- `models/` — model dan metadata (versi, fitur, hash).
-- `dataset/` — data asli (tidak diubah).
-- `scripts/` — audit dan training. `tests/` — pengujian. `reports/` — hasil audit dan evaluasi.
-- `docs/` — laporan perubahan, cakupan label, catatan proyek.
-- `backup/v1/` — salinan aplikasi sebelum perombakan.
-- `notebooks/`, `examples/`, `assets/plots/` — eksplorasi dan contoh.
+- Pengguna dapat mencoba skrining sebagai tamu. Login/registrasi bersifat opsional.
+- Riwayat akun disimpan di SQLite. Secara default, database berada di `instance/ceksehat.sqlite3`; folder `instance/` tidak dilacak Git.
+- Penyimpanan sesi tamu berada di memori proses dan dapat hilang saat server dimatikan.
+- `python run.py` menjalankan server pengembangan Flask, bukan server produksi.
+- Untuk deployment, gunakan HTTPS, secret key yang kuat, database dan penyimpanan persisten, backup terenkripsi, serta kebijakan retensi dan penghapusan data. Jangan gunakan debug mode di server publik.
 
-Model disimpan sebagai pickle (joblib). Hanya muat model yang kamu latih sendiri.
+## Batasan
+
+Cakupan model dibatasi pada 20 kondisi yang ditetapkan di `app/diseases.py`. Sistem tidak memberikan resep atau dosis obat, tidak mengukur tingkat risiko klinis, dan tidak dapat memastikan penyebab keluhan. Pengguna tetap perlu berkonsultasi dengan tenaga kesehatan untuk penilaian medis.
