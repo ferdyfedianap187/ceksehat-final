@@ -21,6 +21,11 @@ NORMALIZE = {
     "linu": "nyeri", "meler2": "meler", "dri": "dari", "hr": "hari", "mnggu": "minggu", "tdi": "tadi",
     "puyeng": "pusing", "mumet": "pusing", "gejala2": "gejala", "bab2": "bab", "keliatan": "kelihatan",
     "kmrn": "kemarin", "mampet": "tersumbat", "burem": "buram", "mriang": "meriang",
+    # Variasi bahasa daerah yang umum; dinormalisasi sebelum pencocokan frasa.
+    "awak": "badan", "sirah": "kepala", "weteng": "perut", "watuk": "batuk",
+    "pileg": "pilek", "mangan": "makan", "mutah": "muntah", "arep": "ingin",
+    "ora": "tidak", "loyo": "lesu", "kabeh": "semua", "bengi": "malam",
+    "pait": "pahit", "mules": "melilit", "cangkem": "mulut", "ngos2an": "ngos ngosan",
 }
 # Kata umum yang tidak boleh "dikoreksi" menjadi kata gejala.
 PROTECTED = {

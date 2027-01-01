@@ -8,6 +8,7 @@ Aturan keamanan:
 - LLM tidak menentukan penyakit atau memberi saran medis.
 """
 import json
+import math
 import os
 import urllib.error
 import urllib.request
@@ -29,12 +30,20 @@ class ExtractionResult:
 
 
 def get_llm_config():
+    """Baca konfigurasi LLM tanpa membuat timeout rusak mematikan chatbot."""
+    try:
+        timeout = float(os.environ.get("CEKSEHAT_LLM_TIMEOUT", "6.0"))
+        if not math.isfinite(timeout):
+            raise ValueError
+    except (TypeError, ValueError):
+        timeout = 6.0
+
     return {
         "provider": os.environ.get("CEKSEHAT_LLM_PROVIDER", "").strip().lower(),
         "model": os.environ.get("CEKSEHAT_LLM_MODEL", "").strip(),
         "api_key": os.environ.get("CEKSEHAT_LLM_API_KEY", "").strip(),
         "base_url": os.environ.get("CEKSEHAT_LLM_BASE_URL", "").strip(),
-        "timeout": float(os.environ.get("CEKSEHAT_LLM_TIMEOUT", "6.0")),
+        "timeout": min(30.0, max(1.0, timeout)),
     }
 
 
@@ -51,6 +60,9 @@ def validate_llm_json(raw_payload):
         data = raw_payload
     else:
         raise ValueError("Keluaran LLM bukan objek JSON.")
+
+    if not isinstance(data, dict):
+        raise ValueError("Keluaran LLM harus berupa objek JSON.")
 
     raw_symptoms = data.get("symptoms") or {}
     if not isinstance(raw_symptoms, dict):
@@ -79,6 +91,11 @@ def _build_prompt(text):
         f"Gunakan HANYA ID gejala berikut: [{ids_csv}]. "
         "Format: {\"symptoms\": {\"<id>\": \"ya|tidak|ragu\"}, "
         "\"duration\": \"<durasi atau kosong>\", \"severity\": \"ringan|sedang|berat|\"}. "
+        "Tafsirkan hanya gejala yang benar-benar disebutkan. "
+        "Bedakan keluhan pengguna sendiri, orang lain, dan riwayat masa lalu. "
+        "Gunakan 'ragu' untuk pertanyaan, dugaan, atau konteks yang tidak jelas. "
+        "Jangan mengubah gejala yang disangkal menjadi 'ya'. "
+        "Jangan menyimpulkan gejala hanya dari nama penyakit atau kekhawatiran pengguna. "
         "Jangan mendiagnosis atau memberi saran medis.\n"
         f"Keluhan: {text}"
     )
@@ -132,15 +149,22 @@ def extract_with_fallback(text, consent=False, caller=None):
         llm_status, llm_duration, llm_severity = validate_llm_json(raw_json)
         # Gabungkan dengan NLP lokal sebagai pengaman jika ada gejala yang sudah pasti
         merged = dict(local.status)
+        notes = list(local.notes)
         for sid, st in llm_status.items():
-            merged.setdefault(sid, st)
+            if sid not in merged:
+                merged[sid] = st
+            elif merged[sid] != st:
+                # Konflik ekstraksi tidak boleh dipaksa menjadi ya atau tidak.
+                merged[sid] = UNCERTAIN
+                notes.append(f"Ekstraksi gejala {sid} berbeda antara NLP lokal dan LLM; perlu konfirmasi.")
         analysis = Analysis(
             normalized=local.normalized,
             status=merged,
             mentions=local.mentions,
-            notes=local.notes,
+            notes=notes,
             duration=llm_duration or local.duration,
         )
         return ExtractionResult(analysis=analysis, severity=llm_severity, used_llm=True)
-    except (OSError, urllib.error.URLError, ValueError, KeyError, json.JSONDecodeError):
+    except Exception:
+        # Gangguan jaringan atau respons provider yang berubah tidak boleh menghentikan chatbot.
         return ExtractionResult(analysis=local, severity="", used_llm=False)

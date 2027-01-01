@@ -65,6 +65,14 @@ CASES = [
     ("dada saya panas habis makan", {"acidity": P}),
     ("kemarin demam sekarang sudah sembuh", {"fever": N}),
     ("eneg pengen muntah", {"nausea": P}),
+    # Variasi Jawa/percakapan daerah yang dinormalisasi sebelum ekstraksi.
+    ("awak meriang nggreges kabeh mulai bengi", {"fever": P, "chills": P, "fatigue": P}),
+    ("sirahku mumet cekot-cekot", {"headache": P, "dizziness": U}),
+    ("wetengku mules mencret terus", {"abdominal_pain": P, "diarrhoea": P}),
+    ("ora doyan mangan blas", {"loss_of_appetite": P}),
+    ("cangkem pait weteng eneg arep mutah", {"nausea": P}),
+    ("aku ngos2an saben munggah tangga", {"breathlessness": P}),
+    ("watuk lan pileg ora mari-mari", {"cough": P, "runny_nose": P}),
 ]
 
 
@@ -116,3 +124,38 @@ def test_llm_extractor_consent_validation_and_fallback(monkeypatch):
 
     res_fb = extract_with_fallback("saya demam", consent=True, caller=failing_caller)
     assert not res_fb.used_llm and res_fb.analysis.status["fever"] == P
+
+
+def test_llm_conflict_becomes_uncertain_and_timeout_is_bounded(monkeypatch):
+    from app.llm_extractor import extract_with_fallback, get_llm_config
+
+    monkeypatch.setenv("CEKSEHAT_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("CEKSEHAT_LLM_MODEL", "test-model")
+    monkeypatch.setenv("CEKSEHAT_LLM_API_KEY", "test-key")
+    monkeypatch.setenv("CEKSEHAT_LLM_TIMEOUT", "not-a-number")
+    assert get_llm_config()["timeout"] == 6.0
+
+    result = extract_with_fallback(
+        "saya demam",
+        consent=True,
+        caller=lambda *_: {"symptoms": {"fever": "tidak"}},
+    )
+    assert result.used_llm
+    assert result.analysis.status["fever"] == U
+    assert any("berbeda" in note for note in result.analysis.notes)
+
+
+def test_llm_unexpected_provider_error_falls_back_to_local_nlp(monkeypatch):
+    from app.llm_extractor import extract_with_fallback
+
+    monkeypatch.setenv("CEKSEHAT_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("CEKSEHAT_LLM_MODEL", "test-model")
+    monkeypatch.setenv("CEKSEHAT_LLM_API_KEY", "test-key")
+
+    result = extract_with_fallback(
+        "saya demam",
+        consent=True,
+        caller=lambda *_: (_ for _ in ()).throw(IndexError("unexpected response")),
+    )
+    assert not result.used_llm
+    assert result.analysis.status == {"fever": P}
