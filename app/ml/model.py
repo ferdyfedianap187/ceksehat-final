@@ -36,14 +36,18 @@ class EvidenceNB(ClassifierMixin, BaseEstimator):
         return X
 
     def fit(self, X, y):
-        if not np.isscalar(self.alpha) or not np.isfinite(self.alpha) or self.alpha <= 0:
+        try:
+            alpha = float(self.alpha)
+        except (TypeError, ValueError):
+            raise ValueError("alpha harus berupa angka positif dan finite.") from None
+        if not np.isfinite(alpha) or alpha <= 0:
             raise ValueError("alpha harus berupa angka positif dan finite.")
 
         X = self._validate_features(X)
         y = np.asarray(y)
         if y.ndim != 1 or len(y) != len(X):
             raise ValueError("y harus berupa array 1D dengan jumlah baris yang sama seperti X.")
-        if len(y) == 0 or np.any(pd_is_missing(y)):
+        if len(y) == 0 or any(_is_missing(value) for value in y):
             raise ValueError("y tidak boleh kosong atau memiliki label yang hilang.")
 
         self.classes_, counts = np.unique(y, return_counts=True)
@@ -52,11 +56,10 @@ class EvidenceNB(ClassifierMixin, BaseEstimator):
         theta = []
         for class_label, count in zip(self.classes_, counts):
             class_rows = X[y == class_label]
-            # Nilai NaN tidak dihitung sebagai gejala positif maupun negatif.
-            known = np.isfinite(class_rows)
+            # NaN tidak dihitung sebagai gejala positif maupun negatif.
+            observed = np.isfinite(class_rows).sum(axis=0)
             positive = np.nansum(class_rows, axis=0)
-            observed = known.sum(axis=0)
-            theta.append((positive + self.alpha) / (observed + 2 * self.alpha))
+            theta.append((positive + alpha) / (observed + 2 * alpha))
 
         self.theta_ = np.asarray(theta, dtype=float)
         self.n_features_in_ = X.shape[1]
@@ -77,10 +80,10 @@ class EvidenceNB(ClassifierMixin, BaseEstimator):
         return self.classes_[self.predict_proba(X).argmax(axis=1)]
 
 
-def pd_is_missing(values):
-    """Deteksi label hilang tanpa mewajibkan dependency pandas di modul model."""
+def _is_missing(value):
+    if value is None:
+        return True
     try:
-        return np.asarray([value is None or (isinstance(value, float) and np.isnan(value))
-                           for value in values], dtype=bool)
-    except TypeError:
-        return np.zeros(len(values), dtype=bool)
+        return bool(np.isnan(value))
+    except (TypeError, ValueError):
+        return False
