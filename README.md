@@ -128,7 +128,8 @@ ceksehat-final/
 ├── assets/                 # Aset visual pendukung
 ├── dataset/                # Dataset ML dan data evaluasi NLP
 │   └── nlp_eval/
-├── docs/                   # Laporan akhir, cakupan label, catatan proyek
+├── docs/                   # Laporan akhir, cakupan label, dokumentasi
+│   └── archive/             # Catatan perencanaan lama
 ├── examples/               # Contoh penggunaan melalui terminal
 ├── models/                 # Model terlatih dan metadata
 ├── notebooks/              # Notebook eksplorasi dataset
