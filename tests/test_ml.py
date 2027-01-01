@@ -105,3 +105,50 @@ def test_followup_does_not_repeat_answered_symptom():
     model.theta_[:, IDS.index("headache")] = [0.80, 0.80, 0.80]
 
     assert next_question({"fever": None}, asked=0, model=model) != "fever"
+
+
+def test_evidence_nb_rejects_invalid_alpha():
+    for alpha in (0, -0.1, float("nan"), "invalid"):
+        with pytest.raises(ValueError, match="alpha"):
+            EvidenceNB(alpha).fit([[0, 1], [1, 0]], ["A", "B"])
+
+
+def test_evidence_nb_rejects_invalid_feature_values():
+    with pytest.raises(ValueError, match="0, 1, atau NaN"):
+        EvidenceNB().fit([[0, 2], [1, 0]], ["A", "B"])
+
+
+def test_evidence_nb_rejects_mismatched_target():
+    with pytest.raises(ValueError, match="jumlah baris"):
+        EvidenceNB().fit([[0, 1], [1, 0]], ["A"])
+
+
+def test_evidence_nb_rejects_single_class_training():
+    with pytest.raises(ValueError, match="minimal dua kelas"):
+        EvidenceNB().fit([[0, 1], [1, 0]], ["A", "A"])
+
+
+def test_evidence_nb_rejects_wrong_prediction_feature_count():
+    model = EvidenceNB().fit([[0, 1], [1, 0]], ["A", "B"])
+    with pytest.raises(ValueError, match="Jumlah fitur"):
+        model.predict_proba([[1, 0, 1]])
+
+
+def test_evidence_nb_handles_unknown_training_values():
+    model = EvidenceNB().fit(
+        [[1, np.nan], [0, 1], [0, np.nan], [1, 0]],
+        ["A", "A", "B", "B"],
+    )
+    assert np.isfinite(model.theta_).all()
+    assert np.all((model.theta_ > 0) & (model.theta_ < 1))
+    probabilities = model.predict_proba([[1, np.nan]])
+    assert np.allclose(probabilities.sum(axis=1), 1.0)
+
+
+def test_evidence_nb_probability_output_is_valid():
+    X = [[1, 0, np.nan], [0, 1, 0], [1, 1, 0], [0, 0, 1]]
+    model = EvidenceNB(alpha=0.1).fit(X, ["A", "A", "B", "B"])
+    probabilities = model.predict_proba([[1, np.nan, 0], [np.nan, np.nan, np.nan]])
+    assert probabilities.shape == (2, 2)
+    assert np.isfinite(probabilities).all()
+    assert np.allclose(probabilities.sum(axis=1), 1.0)
