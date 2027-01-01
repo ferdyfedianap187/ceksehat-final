@@ -82,7 +82,7 @@ Gambar: confusion_matrix_testing_eksternal.png.
 | Kondisi | kasus | rata_pertanyaan | cakupan_hasil | top1_semua | top3_semua | top1_saat_ditampilkan | salah_saat_ditampilkan |
 |---|---|---|---|---|---|---|---|
 | jawaban akurat | 198 | 8.379 | 0.914 | 0.960 | 0.995 | 0.989 | 2 |
-| 20% 'tidak yakin' | 198 | 9.672 | 0.929 | 0.965 | 0.995 | 0.967 | 6 |
+| 20% 'tidak yakin' | 198 | 9.672 | 0.934 | 0.939 | 0.985 | 0.968 | 6 |
 
 Jawaban simulasi diambil persis dari pola dataset, jadi ini batas atas yang optimistis.
 
@@ -90,7 +90,7 @@ Jawaban simulasi diambil persis dari pola dataset, jadi ini batas atas yang opti
 
 | kasus | hasil_tetap_ditampilkan | ditahan |
 |---|---|---|
-| 264 | 0.542 | 0.458 |
+| 264 | 0.519 | 0.481 |
 
 Bagian `hasil_tetap_ditampilkan` adalah risiko nyata: sistem menampilkan salah satu dari 20 penyakit padahal polanya berasal dari penyakit lain.
 

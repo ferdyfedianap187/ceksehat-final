@@ -129,7 +129,11 @@ def test_emergency_from_checklist(client):
 
 def test_self_harm_message(client):
     page = html(start(client, "saya ingin mengakhiri hidup"))
-    assert "Healing119" in page
+
+    assert "Cari pertolongan sekarang" in page
+    assert "Terima kasih sudah mengatakannya" in page
+    assert "orang yang kamu percaya" in page
+    assert "IGD terdekat" in page
 
 
 def test_emergency_from_answers(client):

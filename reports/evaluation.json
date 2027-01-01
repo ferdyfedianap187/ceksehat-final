@@ -145,17 +145,17 @@
     "20% 'tidak yakin'": {
       "kasus": 198,
       "rata_pertanyaan": 9.671717171717171,
-      "cakupan_hasil": 0.9292929292929293,
-      "top1_semua": 0.9646464646464646,
-      "top3_semua": 0.9949494949494949,
-      "top1_saat_ditampilkan": 0.967391304347826,
+      "cakupan_hasil": 0.9343434343434344,
+      "top1_semua": 0.9393939393939394,
+      "top3_semua": 0.9848484848484849,
+      "top1_saat_ditampilkan": 0.9675675675675676,
       "salah_saat_ditampilkan": 6
     }
   },
   "out_of_scope": {
     "kasus": 264,
-    "hasil_tetap_ditampilkan": 0.5416666666666666,
-    "ditahan": 0.45833333333333337
+    "hasil_tetap_ditampilkan": 0.5189393939393939,
+    "ditahan": 0.4810606060606061
   },
   "holdout": {
     "DecisionTree": {

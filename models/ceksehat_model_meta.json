@@ -1,10 +1,10 @@
 {
   "algorithm": "EvidenceNB(alpha=0.1)",
-  "created": "2026-12-30T07:02:42+00:00",
+  "created": "2027-01-01T14:00:18+00:00",
   "python_version": "3.11.0",
   "sklearn_version": "1.9.1",
   "numpy_version": "2.4.6",
-  "pandas_version": "3.1.2",
+  "pandas_version": "3.0.6",
   "features": [
     "fever",
     "chills",
