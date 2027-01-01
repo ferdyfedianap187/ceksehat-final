@@ -61,6 +61,9 @@ def validate_llm_json(raw_payload):
     else:
         raise ValueError("Keluaran LLM bukan objek JSON.")
 
+    if not isinstance(data, dict):
+        raise ValueError("Keluaran LLM harus berupa objek JSON.")
+
     raw_symptoms = data.get("symptoms") or {}
     if not isinstance(raw_symptoms, dict):
         raise ValueError("Field symptoms harus berupa objek.")
@@ -88,6 +91,11 @@ def _build_prompt(text):
         f"Gunakan HANYA ID gejala berikut: [{ids_csv}]. "
         "Format: {\"symptoms\": {\"<id>\": \"ya|tidak|ragu\"}, "
         "\"duration\": \"<durasi atau kosong>\", \"severity\": \"ringan|sedang|berat|\"}. "
+        "Tafsirkan hanya gejala yang benar-benar disebutkan. "
+        "Bedakan keluhan pengguna sendiri, orang lain, dan riwayat masa lalu. "
+        "Gunakan 'ragu' untuk pertanyaan, dugaan, atau konteks yang tidak jelas. "
+        "Jangan mengubah gejala yang disangkal menjadi 'ya'. "
+        "Jangan menyimpulkan gejala hanya dari nama penyakit atau kekhawatiran pengguna. "
         "Jangan mendiagnosis atau memberi saran medis.\n"
         f"Keluhan: {text}"
     )
