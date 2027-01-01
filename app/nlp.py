@@ -25,7 +25,7 @@ NORMALIZE = {
     "awak": "badan", "sirah": "kepala", "weteng": "perut", "watuk": "batuk",
     "pileg": "pilek", "mangan": "makan", "mutah": "muntah", "arep": "ingin",
     "ora": "tidak", "loyo": "lesu", "kabeh": "semua", "bengi": "malam",
-    "pait": "pahit", "ngos2an": "ngos ngosan",
+    "pait": "pahit", "mules": "melilit", "cangkem": "mulut", "ngos2an": "ngos ngosan",
 }
 # Kata umum yang tidak boleh "dikoreksi" menjadi kata gejala.
 PROTECTED = {
